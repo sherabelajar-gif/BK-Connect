@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BK Connect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* bg-slate-50 */
+        }
+        .sidebar-link {
+            transition: all 0.2s ease-in-out;
+            border-left: 3px solid transparent;
+        }
+        .sidebar-link:hover {
+            background-color: #f1f5f9; /* bg-slate-100 */
+            color: #0f172a; /* text-slate-900 */
+        }
+        .sidebar-link.active {
+            background-color: #e0f2fe; /* bg-sky-100 */
+            color: #0ea5e9; /* text-sky-500 */
+            border-left-color: #0ea5e9; /* border-sky-500 */
+            font-weight: 600;
+        }
+        .content-page {
+            display: none;
+        }
+        .content-page.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+
+    <!-- Notification Container -->
+    <div id="notification-container" class="fixed top-5 right-5 z-50"></div>
+
+    <div id="app">
+        <!-- LOGIN SCREEN -->
+        <div id="login-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-sky-400 to-blue-600 p-4">
+            <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 space-y-6 fade-in">
+                <div class="text-center">
+                    <h1 class="text-4xl font-bold text-gray-800">BK Connect</h1>
+                    <p class="text-gray-500 mt-2">Solusi Bimbingan Konseling Modern</p>
+                </div>
+                
+                <div class="flex border border-gray-200 rounded-lg p-1 bg-slate-100">
+                    <button id="role-siswa-btn" class="w-1/2 p-2 rounded-md text-sm font-semibold transition-all duration-300">Siswa</button>
+                    <button id="role-admin-btn" class="w-1/2 p-2 rounded-md text-sm font-semibold transition-all duration-300">Admin/Guru BK</button>
+                </div>
+
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+                        <input type="text" id="username" name="username" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500" placeholder="Masukkan nama Anda" required>
+                    </div>
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="password" name="password" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500" placeholder="********" required>
+                    </div>
+                    <button type="submit" class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500">Login</button>
+                    <p id="login-error" class="text-red-500 text-sm text-center"></p>
+                </form>
+                 <div id="register-info" class="text-center text-sm text-gray-500">
+                    <p>Baru pertama kali? Cukup masukkan nama dan password yang Anda inginkan, lalu tekan Login untuk mendaftar & masuk.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN APP SCREEN -->
+        <div id="main-app" class="hidden">
+            <div class="flex h-screen bg-slate-50">
+                <!-- SIDEBAR -->
+                <nav id="sidebar" class="w-64 bg-white text-slate-600 flex flex-col border-r border-slate-200">
+                    <div class="p-4 border-b border-slate-200 flex items-center gap-3">
+                        <div class="bg-sky-500 p-2 rounded-lg text-white">
+                           <i data-lucide="heart-handshake" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                           <h2 class="text-xl font-bold text-slate-800">BK Connect</h2>
+                           <p id="user-role" class="text-sm text-slate-500"></p>
+                        </div>
+                    </div>
+                    <div id="sidebar-menu" class="flex-grow p-2 space-y-1">
+                        <!-- Menu items will be injected here by JS -->
+                    </div>
+                    <div class="p-4 border-t border-slate-200">
+                        <button id="logout-btn" class="w-full flex items-center justify-center gap-2 p-2 rounded-lg bg-red-500 hover:bg-red-600 text-white transition-colors">
+                            <i data-lucide="log-out" class="w-5 h-5"></i>
+                            <span>Logout</span>
+                        </button>
+                    </div>
+                </nav>
+
+                <!-- MAIN CONTENT -->
+                <main class="flex-1 p-6 lg:p-8 overflow-y-auto">
+                    <!-- Dashboard -->
+                    <div id="page-dashboard" class="content-page">
+                         <h1 class="text-3xl font-bold text-slate-800">Selamat Datang, <span id="welcome-name"></span>!</h1>
+                        <p class="text-slate-600 mt-2">Ini adalah halaman utama Anda. Pilih menu di samping untuk memulai.</p>
+                        <!-- Siswa Dashboard Content -->
+                        <div id="siswa-dashboard-content" class="mt-8"></div>
+                        <!-- Admin Dashboard Content -->
+                        <div id="admin-dashboard-content" class="mt-8"></div>
+                    </div>
+                    
+                    <!-- Janji Temu -->
+                    <div id="page-janji-temu" class="content-page">
+                        <h1 class="text-3xl font-bold text-slate-800 mb-6">Janji Temu dengan Guru BK</h1>
+                        <div class="grid md:grid-cols-2 gap-8">
+                            <div class="bg-white p-6 rounded-xl shadow-md">
+                                <h2 class="text-xl font-semibold mb-4 text-slate-700">Buat Janji Temu Baru</h2>
+                                <form id="appointment-form" class="space-y-4">
+                                    <div>
+                                        <label for="apt-date" class="block text-sm font-medium text-slate-600">Tanggal</label>
+                                        <input type="date" id="apt-date" class="mt-1 w-full p-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500" required>
+                                    </div>
+                                    <div>
+                                        <label for="apt-time" class="block text-sm font-medium text-slate-600">Waktu</label>
+                                        <input type="time" id="apt-time" class="mt-1 w-full p-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500" required>
+                                    </div>
+                                    <div>
+                                        <label for="apt-reason" class="block text-sm font-medium text-slate-600">Tujuan Pertemuan</label>
+                                        <textarea id="apt-reason" rows="3" class="mt-1 w-full p-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500" placeholder="Contoh: Bimbingan karir, masalah pribadi" required></textarea>
+                                    </div>
+                                    <button type="submit" class="w-full bg-sky-600 text-white py-2.5 rounded-lg hover:bg-sky-700">Ajukan Janji Temu</button>
+                                </form>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-md">
+                                <h2 class="text-xl font-semibold mb-4 text-slate-700">Riwayat Janji Temu</h2>
+                                <div id="appointment-history" class="space-y-3">
+                                    <p class="text-gray-500">Belum ada riwayat.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Privat -->
+                    <div id="page-chat-privat" class="content-page h-full flex flex-col">
+                        <h1 class="text-3xl font-bold text-gray-800 mb-4">Chat Privat dengan Guru BK</h1>
+                        <div class="flex-grow bg-white rounded-xl shadow-md flex flex-col">
+                            <div id="chat-messages" class="flex-1 p-4 space-y-4 overflow-y-auto"></div>
+                            <div class="p-4 border-t border-slate-200">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <input type="checkbox" id="anonymous-chat" class="rounded border-gray-300 text-sky-600 shadow-sm focus:border-sky-300 focus:ring focus:ring-sky-200 focus:ring-opacity-50">
+                                    <label for="anonymous-chat" class="text-sm text-slate-600">Kirim sebagai Anonim</label>
+                                </div>
+                                <form id="chat-form" class="flex gap-2">
+                                    <input type="text" id="chat-input" class="flex-1 p-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" placeholder="Ketik pesan Anda..." autocomplete="off">
+                                    <button type="submit" class="bg-sky-600 text-white px-4 py-2 rounded-lg hover:bg-sky-700 flex items-center gap-2 transition-colors">
+                                        <i data-lucide="send" class="w-5 h-5"></i>
+                                        <span>Kirim</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Materi Motivasi -->
+                    <div id="page-materi-motivasi" class="content-page">
+                        <h1 class="text-3xl font-bold text-slate-800 mb-6">Materi Motivasi</h1>
+                        <div id="motivation-content" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <!-- Motivation cards will be injected here -->
+                        </div>
+                    </div>
+
+                    <!-- Jurnal Emosional (Mood Tracker) -->
+                    <div id="page-jurnal-emosional" class="content-page">
+                         <h1 class="text-3xl font-bold text-slate-800 mb-6">Jurnal Emosional</h1>
+                        <div class="bg-white p-6 rounded-xl shadow-md mb-6">
+                            <h2 class="text-xl font-semibold text-slate-700 mb-4">Bagaimana perasaanmu hari ini?</h2>
+                            <div class="flex justify-around items-center text-5xl">
+                                <button class="mood-btn transform hover:scale-125 transition-transform" data-mood="Sangat Sedih" title="Sangat Sedih">😞</button>
+                                <button class="mood-btn transform hover:scale-125 transition-transform" data-mood="Sedih" title="Sedih">😕</button>
+                                <button class="mood-btn transform hover:scale-125 transition-transform" data-mood="Biasa Saja" title="Biasa Saja">😐</button>
+                                <button class="mood-btn transform hover:scale-125 transition-transform" data-mood="Senang" title="Senang">😊</button>
+                                <button class="mood-btn transform hover:scale-125 transition-transform" data-mood="Sangat Senang" title="Sangat Senang">😄</button>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-md">
+                            <h2 class="text-xl font-semibold text-slate-700 mb-4">Riwayat Mood</h2>
+                             <div id="mood-history" class="space-y-2"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Sumber Daya Psikologis -->
+                    <div id="page-sumber-daya" class="content-page">
+                        <h1 class="text-3xl font-bold text-slate-800 mb-6">Sumber Daya & Video Edukasi</h1>
+                        <div id="resources-content" class="space-y-6"></div>
+                    </div>
+
+                    <!-- Admin: Kelola Akun Siswa -->
+                    <div id="page-admin-kelola-akun" class="content-page">
+                        <h1 class="text-3xl font-bold text-slate-800 mb-6">Kelola Akun Siswa</h1>
+                        <div class="bg-white p-6 rounded-xl shadow-md">
+                            <div id="student-list" class="mt-4"></div>
+                        </div>
+                    </div>
+
+                    <!-- Admin: Lihat Semua Janji Temu -->
+                    <div id="page-admin-janji-temu" class="content-page">
+                         <h1 class="text-3xl font-bold text-slate-800 mb-6">Semua Janji Temu Siswa</h1>
+                         <div id="admin-all-appointments" class="bg-white p-4 rounded-xl shadow-md overflow-x-auto"></div>
+                    </div>
+
+                    <!-- Admin: Kelola Materi -->
+                     <div id="page-admin-kelola-materi" class="content-page">
+                         <h1 class="text-3xl font-bold text-slate-800 mb-6">Kelola Materi Motivasi & Sumber Daya</h1>
+                         <div class="grid md:grid-cols-2 gap-8">
+                            <div class="bg-white p-6 rounded-xl shadow-md">
+                                <h2 class="text-xl font-semibold mb-4 text-slate-700" id="materi-form-title">Tambah Materi Baru</h2>
+                                <form id="materi-form" class="space-y-4">
+                                    <input type="hidden" id="materi-id">
+                                    <div>
+                                        <label for="materi-kategori" class="block text-sm font-medium text-slate-600">Kategori</label>
+                                        <select id="materi-kategori" class="mt-1 w-full p-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500">
+                                            <option value="motivasi">Motivasi</option>
+                                            <option value="stres">Manajemen Stres</option>
+                                            <option value="pengembangan-diri">Pengembangan Diri</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="materi-title" class="block text-sm font-medium text-slate-600">Judul</label>
+                                        <input type="text" id="materi-title" class="mt-1 w-full p-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500" required>
+                                    </div>
+                                    <div>
+                                        <label for="materi-content" class="block text-sm font-medium text-slate-600">Konten</label>
+                                        <textarea id="materi-content" rows="4" class="mt-1 w-full p-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500" required></textarea>
+                                    </div>
+                                     <div>
+                                        <label for="materi-image" class="block text-sm font-medium text-slate-600">URL Gambar (Opsional)</label>
+                                        <input type="text" id="materi-image" placeholder="https://placehold.co/..." class="mt-1 w-full p-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500">
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <button type="submit" class="flex-1 bg-sky-600 text-white py-2 rounded-lg hover:bg-sky-700">Simpan Materi</button>
+                                        <button type="button" id="materi-form-cancel" class="flex-1 bg-slate-200 text-slate-700 py-2 rounded-lg hover:bg-slate-300 hidden">Batal</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-md">
+                                <h2 class="text-xl font-semibold mb-4 text-slate-700">Daftar Materi</h2>
+                                <div id="materi-list" class="space-y-3 max-h-96 overflow-y-auto"></div>
+                            </div>
+                        </div>
+                     </div>
+
+                    <!-- Placeholder Pages -->
+                    <div id="page-kuis" class="content-page"><h1 class="text-3xl font-bold text-gray-800">Kuis Psikologi (Dalam Pengembangan)</h1></div>
+                    <div id="page-darurat" class="content-page"><h1 class="text-3xl font-bold text-gray-800">Layanan Darurat (Dalam Pengembangan)</h1></div>
+                    <div id="page-admin-chat" class="content-page"><h1 class="text-3xl font-bold text-gray-800">Pantau Chat Siswa (Dalam Pengembangan)</h1></div>
+                    <div id="page-admin-laporan" class="content-page"><h1 class="text-3xl font-bold text-gray-800">Laporan Perkembangan Siswa (Dalam Pengembangan)</h1></div>
+                </main>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- UTILITY ---
+        const el = (id) => document.getElementById(id);
+
+        // --- DOM ELEMENTS ---
+        const loginScreen = el('login-screen');
+        const mainApp = el('main-app');
+        const loginForm = el('login-form');
+        const loginError = el('login-error');
+        const welcomeName = el('welcome-name');
+        const userRoleEl = el('user-role');
+        const sidebarMenu = el('sidebar-menu');
+        const logoutBtn = el('logout-btn');
+        const contentPages = document.querySelectorAll('.content-page');
+        const roleSiswaBtn = el('role-siswa-btn');
+        const roleAdminBtn = el('role-admin-btn');
+        const registerInfo = el('register-info');
+
+        // --- APP STATE ---
+        let state = {
+            currentUser: null,
+            currentRoleSelection: 'siswa',
+            users: {
+                'admin': { password: 'admin1234', role: 'admin' },
+                'budi': { password: '123', role: 'siswa', points: 75, badges: ['Sesi Pertama'] }
+            },
+            appointments: {},
+            chats: {},
+            moods: {},
+            materials: [
+                { id: 1, category: 'motivasi', title: "Percaya Pada Proses", content: "Setiap langkah kecil yang kamu ambil hari ini adalah bagian dari perjalanan besar menuju kesuksesanmu. Teruslah bergerak maju!", image: "https://placehold.co/600x400/0ea5e9/FFFFFF?text=Semangat!" },
+                { id: 2, category: 'motivasi', title: "Jangan Takut Gagal", content: "Kegagalan bukanlah akhir, melainkan kesempatan untuk belajar dan tumbuh menjadi lebih kuat. Jangan menyerah!", image: "https://placehold.co/600x400/10b981/FFFFFF?text=Pasti+Bisa!" },
+                { id: 3, category: 'stres', title: "Teknik Pernapasan 4-7-8", content: "Saat merasa cemas, coba tarik napas selama 4 detik, tahan selama 7 detik, dan hembuskan perlahan selama 8 detik. Ulangi beberapa kali untuk menenangkan sistem saraf.", image: "" },
+                { id: 4, category: 'pengembangan-diri', title: "Belajar Setiap Hari", content: "Luangkan 15-30 menit setiap hari untuk mempelajari sesuatu yang baru. Konsistensi adalah kunci untuk pertumbuhan jangka panjang.", image: "" }
+            ]
+        };
+
+        // --- CORE FUNCTIONS ---
+
+        function renderApp() {
+            if (state.currentUser) {
+                loginScreen.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+                userRoleEl.textContent = state.currentUser.role.charAt(0).toUpperCase() + state.currentUser.role.slice(1);
+                buildSidebar();
+                renderAllContent();
+                navigateTo('page-dashboard');
+            } else {
+                loginScreen.classList.remove('hidden');
+                mainApp.classList.add('hidden');
+                loginForm.reset();
+            }
+        }
+
+        function renderAllContent() {
+            renderDashboard();
+            renderAppointments();
+            renderMotivationContent();
+            renderChatMessages();
+            renderMoodHistory();
+            renderResourcesPage();
+            if (state.currentUser.role === 'admin') {
+                renderStudentListForAdmin();
+                renderAllAppointmentsForAdmin();
+                renderAdminMaterialManagement();
+            }
+        }
+        
+        function navigateTo(pageId) {
+            contentPages.forEach(page => page.classList.remove('active', 'fade-in'));
+            const targetPage = el(pageId);
+            if (targetPage) {
+                targetPage.classList.add('active');
+                setTimeout(() => targetPage.classList.add('fade-in'), 50);
+            }
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.dataset.page === pageId) {
+                    link.classList.add('active');
+                }
+            });
+        }
+
+        function buildSidebar() {
+            sidebarMenu.innerHTML = '';
+            const menuItems = state.currentUser.role === 'siswa' ?
+                [
+                    { id: 'dashboard', label: 'Dashboard', icon: 'layout-grid' },
+                    { id: 'janji-temu', label: 'Janji Temu', icon: 'calendar-plus' },
+                    { id: 'chat-privat', label: 'Chat Privat', icon: 'message-circle' },
+                    { id: 'materi-motivasi', label: 'Materi Motivasi', icon: 'sparkles' },
+                    { id: 'sumber-daya', label: 'Sumber Daya', icon: 'book-open' },
+                    { id: 'jurnal-emosional', label: 'Jurnal Emosional', icon: 'smile' },
+                ] :
+                [
+                    { id: 'dashboard', label: 'Dashboard', icon: 'layout-grid' },
+                    { id: 'admin-kelola-akun', label: 'Kelola Akun Siswa', icon: 'users' },
+                    { id: 'admin-janji-temu', label: 'Lihat Janji Temu', icon: 'calendar-check' },
+                    { id: 'admin-kelola-materi', label: 'Kelola Materi', icon: 'file-edit' },
+                ];
+            
+            menuItems.forEach(item => {
+                const pageId = `page-${item.id}`;
+                const link = document.createElement('a');
+                link.href = '#';
+                link.dataset.page = pageId;
+                link.className = 'sidebar-link flex items-center gap-3 p-3 rounded-md text-slate-700';
+                link.innerHTML = `<i data-lucide="${item.icon}" class="w-5 h-5"></i><span>${item.label}</span>`;
+                link.onclick = (e) => {
+                    e.preventDefault();
+                    navigateTo(pageId);
+                };
+                sidebarMenu.appendChild(link);
+            });
+            lucide.createIcons();
+        }
+
+        // --- HANDLER FUNCTIONS ---
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = el('username').value.trim();
+            const password = el('password').value;
+            loginError.textContent = '';
+
+            if (!username || !password) {
+                loginError.textContent = 'Username dan password tidak boleh kosong.';
+                return;
+            }
+
+            if (state.currentRoleSelection === 'admin') {
+                if (state.users[username] && state.users[username].password === password && state.users[username].role === 'admin') {
+                    state.currentUser = { username, role: 'admin' };
+                } else {
+                    loginError.textContent = 'Username atau password admin salah.';
+                    return;
+                }
+            } else {
+                if (state.users[username]) {
+                    if (state.users[username].password !== password) {
+                        loginError.textContent = 'Password salah.';
+                        return;
+                    }
+                    if (state.users[username].role === 'admin') {
+                        loginError.textContent = 'Akun ini adalah akun admin.';
+                        return;
+                    }
+                } else {
+                    state.users[username] = { password, role: 'siswa', points: 0, badges: [] };
+                }
+                state.currentUser = { username, role: 'siswa' };
+            }
+
+            saveStateToLocalStorage();
+            renderApp();
+        }
+
+        function handleLogout() {
+            state.currentUser = null;
+            saveStateToLocalStorage();
+            renderApp();
+        }
+
+        function handleNewAppointment(e) {
+            e.preventDefault();
+            const date = el('apt-date').value;
+            const time = el('apt-time').value;
+            const reason = el('apt-reason').value;
+            const user = state.currentUser.username;
+
+            if (!state.appointments[user]) {
+                state.appointments[user] = [];
+            }
+            state.appointments[user].push({ id: Date.now(), date, time, reason, status: 'pending' });
+
+            awardPoints(user, 20, 'membuat janji temu');
+            saveStateToLocalStorage();
+            renderAppointments();
+            el('appointment-form').reset();
+            showNotification('Janji temu berhasil diajukan!');
+        }
+
+        function handleNewChatMessage(e) {
+            e.preventDefault();
+            const input = el('chat-input');
+            const isAnonymous = el('anonymous-chat').checked;
+            const messageText = input.value.trim();
+            if (!messageText) return;
+
+            const user = state.currentUser.username;
+            const sender = isAnonymous ? `Siswa Anonim (${user.substring(0, 4)})` : user;
+            if (!state.chats[user]) state.chats[user] = [];
+
+            state.chats[user].push({ sender, text: messageText, timestamp: new Date().toISOString() });
+            
+            setTimeout(() => {
+                state.chats[user].push({ sender: 'Guru BK', text: 'Pesan Anda telah diterima. Kami akan segera merespon.', timestamp: new Date().toISOString() });
+                saveStateToLocalStorage();
+                renderChatMessages();
+            }, 1000);
+
+            input.value = '';
+            saveStateToLocalStorage();
+            renderChatMessages();
+        }
+
+        function handleMoodSelection(e) {
+            const mood = e.currentTarget.dataset.mood;
+            const user = state.currentUser.username;
+            const today = new Date().toISOString().split('T')[0];
+
+            if (!state.moods[user]) state.moods[user] = {};
+
+            if (!state.moods[user][today]) {
+                awardPoints(user, 10, 'mencatat mood');
+            } else {
+                showNotification(`Mood hari ini sudah tercatat sebagai: ${state.moods[user][today]}`);
+                return;
+            }
+
+            state.moods[user][today] = mood;
+            saveStateToLocalStorage();
+            renderMoodHistory();
+            showNotification(`Mood Anda hari ini (${mood}) telah disimpan!`, 'success');
+        }
+        
+        function handleSaveMateri(e) {
+            e.preventDefault();
+            const id = el('materi-id').value;
+            const newMateri = {
+                id: id ? parseInt(id) : Date.now(),
+                category: el('materi-kategori').value,
+                title: el('materi-title').value,
+                content: el('materi-content').value,
+                image: el('materi-image').value,
+            };
+
+            if (id) {
+                state.materials = state.materials.map(m => m.id === newMateri.id ? newMateri : m);
+                showNotification('Materi berhasil diperbarui!');
+            } else {
+                state.materials.push(newMateri);
+                showNotification('Materi baru berhasil ditambahkan!');
+            }
+            saveStateToLocalStorage();
+            renderAdminMaterialManagement();
+            renderAllContent();
+            el('materi-form-cancel').click();
+        }
+
+        function handleEditMateri(id) {
+            const materi = state.materials.find(m => m.id == id);
+            if (materi) {
+                el('materi-id').value = materi.id;
+                el('materi-kategori').value = materi.category;
+                el('materi-title').value = materi.title;
+                el('materi-content').value = materi.content;
+                el('materi-image').value = materi.image;
+                el('materi-form-title').textContent = 'Edit Materi';
+                el('materi-form-cancel').classList.remove('hidden');
+            }
+        }
+
+        function handleDeleteMateri(id) {
+            if (confirm('Apakah Anda yakin ingin menghapus materi ini?')) {
+                state.materials = state.materials.filter(m => m.id != id);
+                saveStateToLocalStorage();
+                renderAdminMaterialManagement();
+                renderAllContent();
+                showNotification('Materi berhasil dihapus.', 'error');
+            }
+        }
+
+        // --- RENDER FUNCTIONS ---
+
+        function renderDashboard() {
+            // ... (Implementation from previous correct version)
+            const siswaContent = el('siswa-dashboard-content');
+            const adminContent = el('admin-dashboard-content');
+            welcomeName.textContent = state.currentUser.username;
+
+            if (state.currentUser.role === 'siswa') {
+                siswaContent.classList.remove('hidden');
+                adminContent.classList.add('hidden');
+                
+                const user = state.users[state.currentUser.username];
+                const userAppointments = state.appointments[state.currentUser.username] || [];
+                const upcomingAppointment = userAppointments
+                    .filter(apt => new Date(apt.date) >= new Date())
+                    .sort((a,b) => new Date(a.date) - new Date(b.date))[0];
+
+                siswaContent.innerHTML = `
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="bg-gradient-to-br from-sky-500 to-blue-600 text-white p-6 rounded-xl shadow-lg">
+                             <div class="flex items-center gap-3"><i data-lucide="gem" class="w-8 h-8"></i><h3 class="font-semibold text-lg">Poin & Lencana</h3></div>
+                            <p class="text-4xl font-bold mt-4">${user.points || 0} Poin</p>
+                            <div class="flex gap-2 mt-2">
+                                ${user.badges && user.badges.length > 0 ? user.badges.map(b => `<span class="bg-white/30 text-xs font-semibold px-2 py-1 rounded-full">${b}</span>`).join('') : '<span class="text-sm opacity-80">Belum ada lencana.</span>'}
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-md">
+                            <div class="flex items-center gap-3 text-green-600"><i data-lucide="calendar-check-2" class="w-7 h-7"></i><h3 class="font-semibold text-lg text-slate-800">Janji Temu Berikutnya</h3></div>
+                            <div class="mt-4">
+                            ${upcomingAppointment ? 
+                                ` <p class="text-slate-600">Anda memiliki janji temu pada:</p>
+                                  <p class="font-bold text-slate-800 text-lg">${new Date(upcomingAppointment.date).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                                  <p class="text-slate-500">pukul <strong>${upcomingAppointment.time}</strong>.</p>` : 
+                                `<p class="text-gray-500">Tidak ada janji temu akan datang. <a href="#" onclick="event.preventDefault(); navigateTo('page-janji-temu')" class="text-sky-500 hover:underline">Buat sekarang</a>.</p>`
+                            }
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-md">
+                             <div class="flex items-center gap-3 text-amber-500"><i data-lucide="lightbulb" class="w-7 h-7"></i><h3 class="font-semibold text-lg text-slate-800">Kutipan Hari Ini</h3></div>
+                            <p class="text-slate-600 italic mt-4">"${state.materials.find(m => m.category === 'motivasi').content}"</p>
+                        </div>
+                    </div>`;
+            } else { // Admin Dashboard
+                 siswaContent.classList.add('hidden');
+                 adminContent.classList.remove('hidden');
+                 const totalSiswa = Object.values(state.users).filter(u => u.role === 'siswa').length;
+                 const pendingAppointments = Object.values(state.appointments).flat().filter(apt => apt.status === 'pending').length;
+                 adminContent.innerHTML = `
+                     <div class="grid md:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-xl shadow-md flex items-center gap-4"><i data-lucide="users" class="w-10 h-10 text-sky-500"></i><div><h3 class="font-semibold text-slate-500">Total Siswa</h3><p class="text-3xl font-bold text-slate-800">${totalSiswa}</p></div></div>
+                        <div class="bg-white p-6 rounded-xl shadow-md flex items-center gap-4"><i data-lucide="calendar-clock" class="w-10 h-10 text-amber-500"></i><div><h3 class="font-semibold text-slate-500">Janji Temu Pending</h3><p class="text-3xl font-bold text-slate-800">${pendingAppointments}</p></div></div>
+                        <div class="bg-white p-6 rounded-xl shadow-md flex items-center gap-4"><i data-lucide="file-text" class="w-10 h-10 text-green-500"></i><div><h3 class="font-semibold text-slate-500">Total Materi</h3><p class="text-3xl font-bold text-slate-800">${state.materials.length}</p></div></div>
+                    </div>`;
+            }
+            lucide.createIcons();
+        }
+
+        function renderAppointments() {
+            const historyContainer = el('appointment-history');
+            const userAppointments = state.appointments[state.currentUser.username] || [];
+            
+            if (userAppointments.length === 0) {
+                historyContainer.innerHTML = `<p class="text-gray-500">Belum ada riwayat.</p>`;
+                return;
+            }
+
+            historyContainer.innerHTML = userAppointments.map(apt => `
+                <div class="border p-3 rounded-lg bg-slate-50">
+                    <p class="font-semibold text-slate-800">${new Date(apt.date).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} - ${apt.time}</p>
+                    <p class="text-sm text-slate-600">${apt.reason}</p>
+                    <p class="text-sm mt-1">Status: <span class="font-medium text-amber-600 capitalize">${apt.status}</span></p>
+                </div>
+            `).join('');
+        }
+        
+        function renderMotivationContent() {
+            const container = el('motivation-content');
+            container.innerHTML = state.materials.filter(m => m.category === 'motivasi').map(item => `
+                <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105">
+                    <img src="${item.image || 'https://placehold.co/600x400/e2e8f0/64748b?text=BK'}" alt="${item.title}" class="w-full h-40 object-cover">
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg text-slate-800">${item.title}</h3>
+                        <p class="text-slate-600 mt-2 text-sm">${item.content}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderChatMessages() {
+            const messagesContainer = el('chat-messages');
+            const userChats = state.chats[state.currentUser.username] || [];
+
+            if (userChats.length === 0) {
+                 messagesContainer.innerHTML = `<div class="text-center text-gray-500 p-4">Mulai percakapan dengan Guru BK.</div>`;
+                 return;
+            }
+            
+            messagesContainer.innerHTML = userChats.map(msg => {
+                const isUser = msg.sender === state.currentUser.username || msg.sender.startsWith('Siswa Anonim');
+                return `
+                    <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-xs lg:max-w-md px-4 py-2 rounded-xl ${isUser ? 'bg-sky-500 text-white' : 'bg-slate-200 text-slate-800'}">
+                            <p class="font-semibold text-sm">${msg.sender}</p>
+                            <p>${msg.text}</p>
+                            <p class="text-xs ${isUser ? 'text-sky-200' : 'text-slate-500'} text-right mt-1">${new Date(msg.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function renderMoodHistory() {
+            const container = el('mood-history');
+            const userMoods = state.moods[state.currentUser.username] || {};
+            const moodEntries = Object.entries(userMoods).sort((a, b) => new Date(b[0]) - new Date(a[0]));
+
+            if (moodEntries.length === 0) {
+                container.innerHTML = `<p class="text-gray-500">Belum ada riwayat mood yang tercatat.</p>`;
+                return;
+            }
+
+            container.innerHTML = moodEntries.map(([date, mood]) => `
+                <div class="flex justify-between items-center p-2 bg-slate-50 rounded-md">
+                    <span class="text-slate-700">${new Date(date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                    <span class="font-semibold text-slate-800">${mood}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderResourcesPage() {
+            const container = el('resources-content');
+            const categories = [...new Set(state.materials.filter(m => m.category !== 'motivasi').map(m => m.category))];
+            
+            if (categories.length === 0) {
+                 container.innerHTML = `<p class="text-gray-500">Belum ada sumber daya yang tersedia saat ini.</p>`;
+                 return;
+            }
+            container.innerHTML = categories.map(cat => `
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-700 mb-3 capitalize">${cat.replace('-', ' ')}</h2>
+                    <div class="space-y-4">
+                        ${state.materials.filter(m => m.category === cat).map(m => `
+                            <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+                                <h3 class="font-semibold text-lg text-slate-800">${m.title}</h3>
+                                <p class="text-slate-600 mt-1">${m.content}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function renderStudentListForAdmin() {
+            const container = el('student-list');
+            const students = Object.keys(state.users).filter(username => state.users[username].role === 'siswa');
+            
+            if (students.length === 0) {
+                container.innerHTML = `<p class="text-gray-500">Belum ada siswa yang terdaftar.</p>`;
+                return;
+            }
+
+            container.innerHTML = `
+                <table class="w-full text-left">
+                    <thead><tr class="border-b"><th class="p-2">Username</th><th class="p-2">Poin</th><th class="p-2">Aksi</th></tr></thead>
+                    <tbody>
+                        ${students.map(username => `
+                            <tr class="border-b hover:bg-slate-50"><td class="p-2">${username}</td><td class="p-2">${state.users[username].points || 0}</td>
+                                <td class="p-2"><button class="text-red-500 hover:underline text-sm" onclick="alert('Fungsi hapus belum diimplementasikan.')">Hapus</button></td></tr>`).join('')}
+                    </tbody>
+                </table>`;
+        }
+        
+        function renderAllAppointmentsForAdmin() {
+            const container = el('admin-all-appointments');
+            const allApts = Object.entries(state.appointments).flatMap(([user, apts]) => apts.map(apt => ({...apt, user})));
+            
+            if (allApts.length === 0) {
+                container.innerHTML = `<p class="text-gray-500">Belum ada janji temu.</p>`;
+                return;
+            }
+            container.innerHTML = `<table class="w-full text-left">
+                    <thead><tr class="border-b"><th class="p-2">Siswa</th><th class="p-2">Tanggal</th><th class="p-2">Tujuan</th><th class="p-2">Status</th></tr></thead>
+                    <tbody>${allApts.map(apt => `<tr class="border-b hover:bg-slate-50 text-sm">
+                                <td class="p-2 font-medium">${apt.user}</td>
+                                <td class="p-2">${new Date(apt.date).toLocaleDateString('id-ID')} - ${apt.time}</td>
+                                <td class="p-2">${apt.reason}</td>
+                                <td class="p-2"><span class="px-2 py-1 text-xs rounded-full bg-amber-100 text-amber-800">${apt.status}</span></td></tr>`).join('')}
+                    </tbody></table>`;
+        }
+
+        function renderAdminMaterialManagement() {
+            const listContainer = el('materi-list');
+            const form = el('materi-form');
+            const formTitle = el('materi-form-title');
+            const cancelBtn = el('materi-form-cancel');
+
+            listContainer.innerHTML = state.materials.map(m => `
+                <div class="border p-3 rounded-lg bg-slate-50 flex justify-between items-center">
+                    <div>
+                        <p class="font-semibold text-slate-800">${m.title}</p>
+                        <p class="text-xs text-slate-500 capitalize bg-slate-200 px-2 py-0.5 rounded-full inline-block">${m.category}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="edit-materi-btn p-1 text-slate-500 hover:text-sky-600" data-id="${m.id}"><i data-lucide="file-pen-line" class="w-4 h-4"></i></button>
+                        <button class="delete-materi-btn p-1 text-slate-500 hover:text-red-600" data-id="${m.id}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+            `).join('');
+
+            document.querySelectorAll('.edit-materi-btn').forEach(btn => btn.onclick = (e) => handleEditMateri(e.currentTarget.dataset.id));
+            document.querySelectorAll('.delete-materi-btn').forEach(btn => btn.onclick = (e) => handleDeleteMateri(e.currentTarget.dataset.id));
+            
+            form.onsubmit = handleSaveMateri;
+            cancelBtn.onclick = () => {
+                form.reset();
+                el('materi-id').value = '';
+                formTitle.textContent = 'Tambah Materi Baru';
+                cancelBtn.classList.add('hidden');
+            };
+            lucide.createIcons();
+        }
+
+        // --- UI & NOTIFICATIONS ---
+
+        function updateRoleSelectionUI() {
+            if (state.currentRoleSelection === 'siswa') {
+                roleSiswaBtn.classList.add('bg-sky-500', 'text-white', 'shadow');
+                roleSiswaBtn.classList.remove('text-gray-600');
+                roleAdminBtn.classList.remove('bg-sky-500', 'text-white', 'shadow');
+                roleAdminBtn.classList.add('text-gray-600');
+                registerInfo.style.display = 'block';
+            } else {
+                roleAdminBtn.classList.add('bg-sky-500', 'text-white', 'shadow');
+                roleAdminBtn.classList.remove('text-gray-600');
+                roleSiswaBtn.classList.remove('bg-sky-500', 'text-white', 'shadow');
+                roleSiswaBtn.classList.add('text-gray-600');
+                registerInfo.style.display = 'none';
+            }
+        }
+
+        function showNotification(message, type = 'success') {
+            const container = el('notification-container');
+            const notif = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-500' : 'bg-red-500';
+            notif.className = `w-80 p-4 rounded-lg text-white shadow-lg mb-2 ${bgColor} fade-in`;
+            notif.textContent = message;
+            container.appendChild(notif);
+
+            setTimeout(() => {
+                notif.style.transition = 'opacity 0.5s ease';
+                notif.style.opacity = '0';
+                setTimeout(() => notif.remove(), 500);
+            }, 3000);
+        }
+
+        // --- GAMIFICATION ---
+        function awardPoints(username, points, reason) {
+            if (state.users[username] && state.users[username].role === 'siswa') {
+                state.users[username].points = (state.users[username].points || 0) + points;
+                showNotification(`+${points} poin untuk ${reason}!`, 'success');
+                saveStateToLocalStorage();
+                renderDashboard();
+            }
+        }
+        
+        // --- LOCAL STORAGE ---
+        function saveStateToLocalStorage() {
+            try {
+                localStorage.setItem('bkConnectState', JSON.stringify(state));
+            } catch (e) {
+                console.error("Could not save state to local storage", e);
+            }
+        }
+
+        function loadStateFromLocalStorage() {
+            try {
+                const savedState = localStorage.getItem('bkConnectState');
+                if (savedState) {
+                    const parsedState = JSON.parse(savedState);
+                    state = { ...state, ...parsedState };
+                }
+            } catch (e) {
+                console.error("Could not load state from local storage", e);
+            }
+        }
+        
+        // --- INITIALIZATION ---
+        
+        roleSiswaBtn.addEventListener('click', () => { state.currentRoleSelection = 'siswa'; updateRoleSelectionUI(); });
+        roleAdminBtn.addEventListener('click', () => { state.currentRoleSelection = 'admin'; updateRoleSelectionUI(); });
+        loginForm.addEventListener('submit', handleLogin);
+        logoutBtn.addEventListener('click', handleLogout);
+        el('appointment-form')?.addEventListener('submit', handleNewAppointment);
+        el('chat-form')?.addEventListener('submit', handleNewChatMessage);
+        document.querySelectorAll('.mood-btn').forEach(btn => btn.addEventListener('click', handleMoodSelection));
+
+        loadStateFromLocalStorage();
+        updateRoleSelectionUI();
+        renderApp();
+        lucide.createIcons();
+    });
+    </script>
+</body>
+</html>
+
